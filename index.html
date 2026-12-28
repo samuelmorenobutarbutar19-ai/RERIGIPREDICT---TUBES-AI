@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RERIGIPREDICT – Sistem Prediksi Kelulusan Mahasiswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+              950: '#0f172a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .nav-item.active {
+      background-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 4px 12px -2px rgba(29, 78, 216, 0.35);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    @media print {
+      aside, header, main, #mahasiswaModal, #toastContainer, .no-print { display: none !important; }
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      #printReportModal { display: block !important; position: static !important; inset: auto !important; background: transparent !important; padding: 0 !important; }
+      #printReportModal > div { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+  <!-- Toast / Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <div class="min-h-screen flex">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-950 text-slate-200 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0 border-r border-slate-800 no-print">
+      <!-- Brand Identity -->
+      <div class="px-5 py-5 border-b border-slate-800/80 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-600/30 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-extrabold tracking-wider text-white">RERIGIPREDICT</div>
+            <div class="text-[11px] text-slate-400 font-medium">Decision Tree Analytics</div>
+          </div>
+        </div>
+        <button class="lg:hidden text-slate-400 hover:text-white p-1" onclick="toggleSidebar(false)" aria-label="Tutup menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Menu Items -->
+      <nav class="flex-1 overflow-y-auto custom-scroll px-3 py-4 space-y-1 text-sm">
+        <button data-nav="dashboard" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button data-nav="mahasiswa" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Data Mahasiswa</span>
+        </button>
+        <button data-nav="prediksi" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Prediksi Kelulusan</span>
+        </button>
+        <button data-nav="dataset" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+          <span>Dataset</span>
+        </button>
+        <button data-nav="evaluasi" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Evaluasi & Validasi</span>
+        </button>
+        <button data-nav="riwayat" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Riwayat Prediksi</span>
+        </button>
+        <button data-nav="laporan" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Laporan</span>
+        </button>
+        <button data-nav="pengaturan" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition font-medium text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+
+      <!-- Active Model Footer -->
+      <div class="p-4 border-t border-slate-800/80 text-xs bg-slate-900/60">
+        <div class="flex items-center justify-between text-slate-400 mb-1">
+          <span>Model Aktif</span>
+          <span class="inline-flex items-center gap-1 text-emerald-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>CART Ready
+          </span>
+        </div>
+        <div id="sidebarModelMeta" class="font-mono text-[11px] text-slate-200 truncate">Memuat...</div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <button class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100" onclick="toggleSidebar(true)" aria-label="Buka menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="headerTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard</h1>
+            <p id="headerSubtitle" class="text-xs text-slate-500 truncate">RERIGIPREDICT – Sistem Pendukung Keputusan Kelulusan Mahasiswa</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="headerAccuracyBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            Akurasi: -
+          </span>
+          <button onclick="navigateTo('prediksi')" class="px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+            Prediksi Cepat
+          </button>
+        </div>
+      </header>
+
+      <!-- Pages Container -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <!-- DASHBOARD -->
+        <section id="page-dashboard" class="space-y-6">
+          <div class="bg-gradient-to-r from-brand-900 via-brand-800 to-blue-700 rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-blue-100 mb-2">
+                  Pembelajaran Mesin & Pengenalan Pola
+                </span>
+                <h2 class="text-xl sm:text-2xl font-bold">RERIGIPREDICT – Ringkasan Akademik</h2>
+                <p class="text-sm text-blue-100 mt-1 max-w-2xl">
+                  Analisis potensi kelulusan mahasiswa menggunakan <strong>Decision Tree Classifier (CART)</strong> dengan baseline Majority Classifier, uji multi-seed (5 fold/seed), serta verifikasi kasus uji manual.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button onclick="navigateTo('evaluasi')" class="px-4 py-2 rounded-xl bg-white text-brand-900 font-semibold text-sm hover:bg-blue-50 transition">
+                  Lihat Validasi & Baseline
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div id="kpiCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+          <!-- Unified Single Dashboard Chart + Recent Activity -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 id="unifiedChartTitle" class="font-semibold text-slate-900">Perbandingan Lulus & Tidak Lulus</h3>
+                  <p id="unifiedChartSubtitle" class="text-xs text-slate-400">Ringkasan visual data akademik & hasil prediksi model</p>
+                </div>
+                <select id="dashboardChartMode" onchange="renderUnifiedDashboardChart()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                  <option value="status">Perbandingan Lulus & Tidak Lulus</option>
+                  <option value="ipk">Distribusi IPK Mahasiswa</option>
+                  <option value="prodi">Statistik per Program Studi</option>
+                </select>
+              </div>
+              <div class="h-72 w-full"><canvas id="chartUnifiedDashboard"></canvas></div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-slate-900">Aktivitas Prediksi Terbaru</h3>
+                <button onclick="navigateTo('riwayat')" class="text-xs font-semibold text-brand-700 hover:underline">Lihat Semua</button>
+              </div>
+              <div id="recentPredictionsList" class="space-y-2.5 flex-1 max-h-72 overflow-y-auto custom-scroll pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DATA MAHASISWA -->
+        <section id="page-mahasiswa" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+              <input id="filterMhsQuery" type="text" placeholder="Cari NIM atau nama..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-600 focus:outline-none" oninput="renderMahasiswaTable()" />
+              <select id="filterMhsProdi" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-600 focus:outline-none" onchange="renderMahasiswaTable()">
+                <option value="">Semua Program Studi</option>
+              </select>
+              <select id="filterMhsSemester" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-600 focus:outline-none" onchange="renderMahasiswaTable()">
+                <option value="">Semua Semester</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="predictAllMahasiswa()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
+                Prediksi Semua
+              </button>
+              <button onclick="openMahasiswaModal()" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition shadow-sm">
+                + Tambah Mahasiswa
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">NIM</th>
+                    <th class="px-4 py-3">Nama</th>
+                    <th class="px-4 py-3">Program Studi</th>
+                    <th class="px-4 py-3 text-center">Sem</th>
+                    <th class="px-4 py-3 text-center">IPK</th>
+                    <th class="px-4 py-3 text-center">SKS</th>
+                    <th class="px-4 py-3 text-center">Nilai</th>
+                    <th class="px-4 py-3 text-center">Hadir</th>
+                    <th class="px-4 py-3 text-center">Ulang</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="mahasiswaTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PREDIKSI KELULUSAN -->
+        <section id="page-prediksi" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form id="predictionForm" onsubmit="handlePredictionSubmit(event)" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Form Prediksi Kelulusan</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Pilih mahasiswa terdaftar atau isi data akademik manual.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Mahasiswa Terdaftar</label>
+                <select id="predSelectStudent" onchange="onSelectStudentForPrediction()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                  <option value="">-- Input Manual --</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">NIM</label>
+                  <input id="predNim" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Mahasiswa *</label>
+                  <input id="predNama" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">IPK (0.00–4.00) *</label>
+                  <input id="predIpk" type="number" step="0.01" min="0" max="4" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Total SKS *</label>
+                  <input id="predSks" type="number" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nilai Rata-Rata (0–100) *</label>
+                  <input id="predNilai" type="number" step="0.1" min="0" max="100" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kehadiran (%) *</label>
+                  <input id="predHadir" type="number" step="0.1" min="0" max="100" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Mata Kuliah Mengulang *</label>
+                <input id="predUlang" type="number" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition shadow-sm">
+                Jalankan Prediksi Decision Tree
+              </button>
+            </form>
+
+            <div id="predictionResultPanel" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-center">
+              <div class="text-center py-10 text-slate-400">
+                <svg class="w-12 h-12 mx-auto mb-3 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <p class="font-medium text-slate-600">Belum ada hasil prediksi</p>
+                <p class="text-xs mt-1">Masukkan data akademik di sebelah kiri untuk melihat klasifikasi, probabilitas, dan Decision Path.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DATASET -->
+        <section id="page-dataset" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Manajemen & Validasi Dataset CSV (Minimal 100 Sampel)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  Mendukung format <code class="bg-slate-100 px-1.5 py-0.5 rounded">RERIGIPREDICT</code> maupun CSV mentah <strong>UCI Dataset ID 697</strong> (separator koma atau titik koma).
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <label class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold cursor-pointer transition">
+                  Upload CSV
+                  <input id="csvUploadInput" type="file" accept=".csv,text/csv" class="hidden" onchange="handleCsvUpload(event)" />
+                </label>
+                <button onclick="clearDatasetStorage()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition">
+                  Hapus Dataset
+                </button>
+                <button onclick="exportDatasetCSV()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900">
+              <strong>Audit Kualitas Data & Anti-Leakage:</strong> Unggah dataset CSV Anda (minimal 100 sampel) untuk diaudit otomatis (pembersihan duplikat, pengecekan rentang nilai, dan penghapusan fitur pasca-kelulusan). Pembagian train/test dilakukan sebelum fitting model.
+            </div>
+
+            <div id="datasetAuditCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 id="datasetPreviewTitle" class="text-sm font-semibold text-slate-900">Pratinjau Seluruh Dataset Aktif (0 Baris)</h3>
+              <span id="datasetNameBadge" class="text-xs font-mono text-slate-500">Belum ada dataset</span>
+            </div>
+            <div class="overflow-x-auto custom-scroll max-h-96">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0">
+                  <tr>
+                    <th class="px-3 py-2.5">#</th>
+                    <th class="px-3 py-2.5">IPK</th>
+                    <th class="px-3 py-2.5">Total_SKS</th>
+                    <th class="px-3 py-2.5">Nilai_Rata_Rata</th>
+                    <th class="px-3 py-2.5">Kehadiran</th>
+                    <th class="px-3 py-2.5">Mata_Kuliah_Mengulang</th>
+                    <th class="px-3 py-2.5">Status_Kelulusan</th>
+                  </tr>
+                </thead>
+                <tbody id="datasetPreviewBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- EVALUASI & VALIDASI MODEL -->
+        <section id="page-evaluasi" class="hidden space-y-6">
+          <div id="evalMetricCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+          <!-- Perbandingan Model vs Baseline & Multi-Seed (Tabel 4 Laporan) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Perbandingan Performa Model vs Baseline (5 Random Seed)</h3>
+                <p class="text-xs text-slate-500">Baseline menggunakan Majority Class Classifier (selalu menebak kelas mayoritas data latih). Evaluasi diulang pada 5 seed (42, 7, 21, 99, 123).</p>
+              </div>
+              <span id="baselineStatusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Valid: Unggul di atas Baseline</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+                  <tr>
+                    <th class="px-4 py-3">Model</th>
+                    <th class="px-4 py-3">Accuracy (Mean ± SD)</th>
+                    <th class="px-4 py-3">Precision (Mean ± SD)</th>
+                    <th class="px-4 py-3">Recall (Mean ± SD)</th>
+                    <th class="px-4 py-3">F1-Score (Mean ± SD)</th>
+                  </tr>
+                </thead>
+                <tbody id="baselineComparisonBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+              <h3 class="text-base font-bold text-slate-900">Confusion Matrix & Metrik Per Kelas</h3>
+              <p class="text-xs text-slate-500">Hasil uji pada seed utama (<span id="evalPrimarySeed">42</span>).</p>
+              <div id="confusionMatrixContainer" class="pt-1"></div>
+              <div id="perClassMetricsBox" class="pt-2"></div>
+            </div>
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+              <h3 class="text-base font-bold text-slate-900">Verifikasi Kasus Uji Manual (Test Oracle)</h3>
+              <p class="text-xs text-slate-500">Uji otomatis 6 sampel representatif untuk dibandingkan langsung dengan perhitungan manual pada Bagian III.B laporan.</p>
+              <div id="manualVerificationTable" class="overflow-x-auto"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIWAYAT PREDIKSI -->
+        <section id="page-riwayat" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center gap-3">
+            <input id="filterRiwayatQuery" type="text" placeholder="Cari NIM atau nama..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm flex-1 min-w-[200px]" oninput="renderRiwayatTable()" />
+            <select id="filterRiwayatHasil" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white" onchange="renderRiwayatTable()">
+              <option value="">Semua Hasil</option>
+              <option value="Lulus">Lulus</option>
+              <option value="Tidak Lulus">Tidak Lulus</option>
+            </select>
+            <input id="filterRiwayatDate" type="date" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" onchange="renderRiwayatTable()" />
+            <select id="filterRiwayatSort" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white" onchange="renderRiwayatTable()">
+              <option value="desc">Terbaru</option>
+              <option value="asc">Terlama</option>
+            </select>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">Tanggal</th>
+                    <th class="px-4 py-3">NIM</th>
+                    <th class="px-4 py-3">Nama</th>
+                    <th class="px-4 py-3 text-center">IPK</th>
+                    <th class="px-4 py-3 text-center">SKS</th>
+                    <th class="px-4 py-3 text-center">Hadir</th>
+                    <th class="px-4 py-3">Hasil</th>
+                    <th class="px-4 py-3 text-center">Prob. Lulus</th>
+                    <th class="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="riwayatTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- LAPORAN -->
+        <section id="page-laporan" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Ekspor Data & Laporan Akademik</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Unduh data CSV atau cetak laporan evaluasi model & prediksi dalam format PDF untuk lampiran laporan Tugas Besar.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
+              <button onclick="exportMahasiswaCSV()" class="p-4 rounded-xl border border-slate-200 hover:border-brand-600 hover:bg-brand-50/40 text-left transition">
+                <div class="font-semibold text-sm text-slate-900">Export Data Mahasiswa (CSV)</div>
+                <div class="text-xs text-slate-500 mt-1">Seluruh data mahasiswa & status prediksi.</div>
+              </button>
+              <button onclick="exportDatasetCSV()" class="p-4 rounded-xl border border-slate-200 hover:border-brand-600 hover:bg-brand-50/40 text-left transition">
+                <div class="font-semibold text-sm text-slate-900">Export Dataset Aktif (CSV)</div>
+                <div class="text-xs text-slate-500 mt-1">Dataset pelatihan (120 sampel) untuk perhitungan manual / spreadsheet.</div>
+              </button>
+              <button onclick="exportRiwayatCSV()" class="p-4 rounded-xl border border-slate-200 hover:border-brand-600 hover:bg-brand-50/40 text-left transition">
+                <div class="font-semibold text-sm text-slate-900">Export Riwayat Prediksi (CSV)</div>
+                <div class="text-xs text-slate-500 mt-1">Log lengkap seluruh prediksi & probabilitas.</div>
+              </button>
+              <button onclick="openEvaluationReportPrint()" class="p-4 rounded-xl border border-slate-200 hover:border-brand-600 hover:bg-brand-50/40 text-left transition">
+                <div class="font-semibold text-sm text-slate-900">Laporan Evaluasi Model & Baseline (PDF)</div>
+                <div class="text-xs text-slate-500 mt-1">Pratinjau cetak metrik multi-seed, baseline, & confusion matrix.</div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PENGATURAN -->
+        <section id="page-pengaturan" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h2 class="text-base font-bold text-slate-900">Informasi & Pengaturan RERIGIPREDICT</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="text-xs font-semibold text-slate-500 uppercase">Identitas Aplikasi</div>
+                <div class="font-bold text-slate-900">RERIGIPREDICT – Student Graduation Prediction System</div>
+                <div class="text-xs text-slate-600">Versi: 1.1.0 (Standalone Client-Side CART Engine + Multi-Seed Validator)</div>
+                <div class="text-xs text-slate-600">Fungsi: Alat bantu pengambilan keputusan akademik.</div>
+              </div>
+              <div id="settingsModelSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1"></div>
+            </div>
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button onclick="resetAllStorage()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition">
+                Reset Semua Data & Kosongkan Penyimpanan
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mahasiswa CRUD Modal -->
+  <div id="mahasiswaModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-xl w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="mahasiswaModalTitle" class="text-base font-bold text-slate-900">Tambah Mahasiswa</h3>
+        <button onclick="closeMahasiswaModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <form id="mahasiswaForm" onsubmit="saveMahasiswa(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <input type="hidden" id="mhsEditId" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">NIM *</label>
+          <input id="mhsNim" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama Mahasiswa *</label>
+          <input id="mhsNama" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Program Studi *</label>
+          <input id="mhsProdi" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Semester (1–14) *</label>
+          <input id="mhsSemester" type="number" min="1" max="14" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">IPK (0–4) *</label>
+          <input id="mhsIpk" type="number" step="0.01" min="0" max="4" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Total SKS *</label>
+          <input id="mhsSks" type="number" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nilai Rata-Rata (0–100) *</label>
+          <input id="mhsNilai" type="number" step="0.1" min="0" max="100" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Kehadiran (%) *</label>
+          <input id="mhsHadir" type="number" step="0.1" min="0" max="100" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1">Mata Kuliah Mengulang *</label>
+          <input id="mhsUlang" type="number" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeMahasiswaModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Printable Report Modal -->
+  <div id="printReportModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-auto">
+      <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-brand-700">RERIGIPREDICT – Laporan Akademik</div>
+          <h3 id="reportTitle" class="text-lg font-bold text-slate-900 mt-0.5">Laporan Prediksi Kelulusan</h3>
+        </div>
+        <div class="flex gap-2 no-print">
+          <button onclick="executePrintReport()" class="px-3.5 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold">Cetak / Simpan PDF</button>
+          <button onclick="closeReportModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Tutup</button>
+        </div>
+      </div>
+      <div id="reportBody" class="text-sm text-slate-700 space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      MAHASISWA: 'rerigipredict_mahasiswa_v2',
+      DATASET: 'rerigipredict_dataset_v2',
+      MODEL: 'rerigipredict_model_v2',
+      RIWAYAT: 'rerigipredict_riwayat_v2',
+    };
+
+    const FEATURES = [
+      { key: 'ipk', label: 'IPK' },
+      { key: 'sks', label: 'Total SKS' },
+      { key: 'nilai', label: 'Nilai Rata-Rata' },
+      { key: 'hadir', label: 'Kehadiran (%)' },
+      { key: 'ulang', label: 'MK Mengulang' },
+    ];
+
+    const ORACLE_TEST_CASES = [
+      { name: 'Sampel Uji 1 (Kuat Lulus)', ipk: 3.75, sks: 144, nilai: 88, hadir: 96, ulang: 0, expected: 1 },
+      { name: 'Sampel Uji 2 (Lulus Moderat)', ipk: 3.18, sks: 134, nilai: 76, hadir: 85, ulang: 1, expected: 1 },
+      { name: 'Sampel Uji 3 (Batas Bawah Lulus)', ipk: 3.05, sks: 130, nilai: 73, hadir: 82, ulang: 2, expected: 1 },
+      { name: 'Sampel Uji 4 (Batas Atas Tidak Lulus)', ipk: 2.65, sks: 115, nilai: 66, hadir: 75, ulang: 3, expected: 0 },
+      { name: 'Sampel Uji 5 (Risiko Tinggi)', ipk: 2.25, sks: 96, nilai: 59, hadir: 66, ulang: 5, expected: 0 },
+      { name: 'Sampel Uji 6 (Kritis)', ipk: 1.90, sks: 86, nilai: 54, hadir: 60, ulang: 6, expected: 0 },
+    ];
+
+    const PAGE_META = {
+      dashboard: ['Dashboard', 'Ringkasan akademik, distribusi mahasiswa, dan performa model'],
+      mahasiswa: ['Data Mahasiswa', 'Kelola data akademik mahasiswa & jalankan prediksi massal'],
+      prediksi: ['Prediksi Kelulusan', 'Klasifikasi Decision Tree CART beserta probabilitas & Decision Path'],
+      dataset: ['Dataset', 'Upload CSV (minimal 100 sampel), audit kualitas data & anti-leakage'],
+      evaluasi: ['Evaluasi & Validasi', 'Perbandingan baseline, uji multi-seed, & verifikasi kasus uji'],
+      riwayat: ['Riwayat Prediksi', 'Catatan historis seluruh prediksi yang telah dijalankan'],
+      laporan: ['Laporan', 'Ekspor data CSV & dokumen evaluasi model'],
+      pengaturan: ['Pengaturan', 'Informasi aplikasi, konfigurasi model, & manajemen penyimpanan'],
+    };
+
+    let appState = {
+      mahasiswa: [],
+      dataset: [],
+      datasetMeta: { fileName: 'Belum ada dataset', rawRows: 0, invalidRows: 0, duplicateRows: 0 },
+      model: null,
+      evalMetrics: null,
+      multiSeedEval: null,
+      splitCounts: { train: 0, test: 0 },
+      riwayat: [],
+      latestPrediction: null,
+    };
+
+    let unifiedChartInstance = null;
+
+    function createSeededRng(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white',
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-medium transition-opacity duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.MAHASISWA, JSON.stringify(appState.mahasiswa));
+        localStorage.setItem(STORAGE_KEYS.DATASET, JSON.stringify({ rows: appState.dataset, meta: appState.datasetMeta }));
+        localStorage.setItem(STORAGE_KEYS.RIWAYAT, JSON.stringify(appState.riwayat));
+        if (appState.model) {
+          localStorage.setItem(STORAGE_KEYS.MODEL, JSON.stringify({
+            criterion: appState.model.criterion,
+            maxDepth: appState.model.maxDepth,
+            minSamplesSplit: appState.model.minSamplesSplit,
+            testRatio: appState.model.testRatio,
+            seed: appState.model.seed,
+          }));
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.MODEL);
+        }
+      } catch (err) {
+        console.warn('Gagal menyimpan ke localStorage:', err);
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const savedMhs = JSON.parse(localStorage.getItem(STORAGE_KEYS.MAHASISWA) || '[]');
+        const savedDs = JSON.parse(localStorage.getItem(STORAGE_KEYS.DATASET) || 'null');
+        const savedModelCfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.MODEL) || 'null');
+        const savedRiwayat = JSON.parse(localStorage.getItem(STORAGE_KEYS.RIWAYAT) || '[]');
+
+        appState.mahasiswa = Array.isArray(savedMhs) ? savedMhs : [];
+        appState.riwayat = Array.isArray(savedRiwayat) ? savedRiwayat : [];
+
+        if (savedDs && Array.isArray(savedDs.rows) && savedDs.rows.length > 0) {
+          appState.dataset = savedDs.rows;
+          appState.datasetMeta = savedDs.meta || appState.datasetMeta;
+          const cfg = savedModelCfg || { criterion: 'gini', maxDepth: 4, minSamplesSplit: 5, testRatio: 0.25, seed: 42 };
+          trainDecisionTreeModel(cfg, true);
+        }
+      } catch (err) {
+        console.warn('Gagal memuat state dari localStorage:', err);
+      }
+    }
+
+    function calcImpurity(labels, criterion = 'gini') {
+      const n = labels.length;
+      if (n === 0) return 0;
+      let c1 = 0;
+      for (let i = 0; i < n; i++) if (labels[i] === 1) c1++;
+      const p1 = c1 / n;
+      const p0 = 1 - p1;
+      if (p0 === 0 || p1 === 0) return 0;
+      if (criterion === 'entropy') {
+        return -(p0 * Math.log2(p0) + p1 * Math.log2(p1));
+      }
+      return 1 - (p0 * p0 + p1 * p1);
+    }
+
+    function buildCartTree(samples, params, depth = 0, importances = null) {
+      const n = samples.length;
+      const labels = samples.map((s) => s.label);
+      const count1 = labels.reduce((acc, v) => acc + v, 0);
+      const count0 = n - count1;
+      const probLulus = n > 0 ? count1 / n : 0.5;
+      const predClass = count1 >= count0 ? 1 : 0;
+      const impurity = calcImpurity(labels, params.criterion);
+
+      if (depth >= params.maxDepth || n < params.minSamplesSplit || count0 === 0 || count1 === 0) {
+        return { isLeaf: true, prediction: predClass, probLulus, samples: n, count0, count1, impurity };
+      }
+
+      let bestGain = -1;
+      let bestFeature = null;
+      let bestThreshold = null;
+      let bestLeft = null;
+      let bestRight = null;
+
+      for (const feat of FEATURES) {
+        const vals = Array.from(new Set(samples.map((s) => s[feat.key]))).sort((a, b) => a - b);
+        for (let i = 0; i < vals.length - 1; i++) {
+          const threshold = (vals[i] + vals[i + 1]) / 2;
+          const left = [];
+          const right = [];
+          for (const s of samples) {
+            if (s[feat.key] <= threshold) left.push(s);
+            else right.push(s);
+          }
+          if (left.length === 0 || right.length === 0) continue;
+          const leftImp = calcImpurity(left.map((s) => s.label), params.criterion);
+          const rightImp = calcImpurity(right.map((s) => s.label), params.criterion);
+          const weightedImp = (left.length / n) * leftImp + (right.length / n) * rightImp;
+          const gain = impurity - weightedImp;
+          if (gain > bestGain) {
+            bestGain = gain;
+            bestFeature = feat;
+            bestThreshold = threshold;
+            bestLeft = left;
+            bestRight = right;
+          }
+        }
+      }
+
+      if (!bestFeature || bestGain <= 1e-7) {
+        return { isLeaf: true, prediction: predClass, probLulus, samples: n, count0, count1, impurity };
+      }
+
+      if (importances) {
+        importances[bestFeature.key] = (importances[bestFeature.key] || 0) + bestGain * n;
+      }
+
+      return {
+        isLeaf: false,
+        featureKey: bestFeature.key,
+        featureLabel: bestFeature.label,
+        threshold: bestThreshold,
+        gain: bestGain,
+        samples: n,
+        impurity,
+        left: buildCartTree(bestLeft, params, depth + 1, importances),
+        right: buildCartTree(bestRight, params, depth + 1, importances),
+      };
+    }
+
+    function predictSampleWithTree(node, sample) {
+      const path = [];
+      let curr = node;
+      while (curr && !curr.isLeaf) {
+        const val = Number(sample[curr.featureKey]);
+        const goLeft = val <= curr.threshold;
+        path.push({
+          feature: curr.featureLabel,
+          operator: goLeft ? '<=' : '>',
+          threshold: Number(curr.threshold.toFixed(2)),
+          actual: Number(val.toFixed(2)),
+        });
+        curr = goLeft ? curr.left : curr.right;
+      }
+      return {
+        prediction: curr ? curr.prediction : 1,
+        probLulus: curr ? curr.probLulus : 0.5,
+        path,
+      };
+    }
+
+    function stratifiedTrainTestSplit(rows, testRatio = 0.25, seed = 42) {
+      const rng = createSeededRng(seed);
+      const class0 = rows.filter((r) => r.label === 0);
+      const class1 = rows.filter((r) => r.label === 1);
+      const shuffle = (arr) => {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+      const s0 = shuffle(class0);
+      const s1 = shuffle(class1);
+      const nTest0 = Math.max(1, Math.round(s0.length * testRatio));
+      const nTest1 = Math.max(1, Math.round(s1.length * testRatio));
+      const test = [...s0.slice(0, nTest0), ...s1.slice(0, nTest1)];
+      const train = [...s0.slice(nTest0), ...s1.slice(nTest1)];
+      return { train, test };
+    }
+
+    function evaluatePredictions(yTrue, yPred) {
+      let tp = 0, tn = 0, fp = 0, fn = 0;
+      for (let i = 0; i < yTrue.length; i++) {
+        if (yTrue[i] === 1 && yPred[i] === 1) tp++;
+        else if (yTrue[i] === 0 && yPred[i] === 0) tn++;
+        else if (yTrue[i] === 0 && yPred[i] === 1) fp++;
+        else if (yTrue[i] === 1 && yPred[i] === 0) fn++;
+      }
+      const total = yTrue.length || 1;
+      const accuracy = (tp + tn) / total;
+      const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
+      const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+      const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+      const precision0 = tn + fn > 0 ? tn / (tn + fn) : 0;
+      const recall0 = tn + fp > 0 ? tn / (tn + fp) : 0;
+      const f10 = precision0 + recall0 > 0 ? (2 * precision0 * recall0) / (precision0 + recall0) : 0;
+      return { tp, tn, fp, fn, accuracy, precision, recall, f1, precision0, recall0, f10 };
+    }
+
+    function runMultiSeedEvaluation(rows, params) {
+      const seeds = [42, 7, 21, 99, 123];
+      const cartRuns = [];
+      const baseRuns = [];
+      for (const sd of seeds) {
+        const { train, test } = stratifiedTrainTestSplit(rows, params.testRatio, sd);
+        const tree = buildCartTree(train, params, 0, null);
+        const yTrue = test.map((r) => r.label);
+        const yPredCart = test.map((r) => predictSampleWithTree(tree, r).prediction);
+        cartRuns.push(evaluatePredictions(yTrue, yPredCart));
+
+        const count1 = train.reduce((a, b) => a + b.label, 0);
+        const majorityClass = count1 >= train.length - count1 ? 1 : 0;
+        const yPredBase = test.map(() => majorityClass);
+        baseRuns.push(evaluatePredictions(yTrue, yPredBase));
+      }
+
+      const summarize = (runs, key) => {
+        const vals = runs.map((r) => r[key]);
+        const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vals.length;
+        return { mean, sd: Math.sqrt(variance) };
+      };
+
+      return {
+        seeds,
+        cart: {
+          accuracy: summarize(cartRuns, 'accuracy'),
+          precision: summarize(cartRuns, 'precision'),
+          recall: summarize(cartRuns, 'recall'),
+          f1: summarize(cartRuns, 'f1'),
+        },
+        baseline: {
+          accuracy: summarize(baseRuns, 'accuracy'),
+          precision: summarize(baseRuns, 'precision'),
+          recall: summarize(baseRuns, 'recall'),
+          f1: summarize(baseRuns, 'f1'),
+        },
+      };
+    }
+
+    function trainDecisionTreeModel(customParams = {}, silent = false) {
+      if (appState.dataset.length < 10) return;
+      const params = {
+        criterion: customParams.criterion || 'gini',
+        maxDepth: customParams.maxDepth || 4,
+        minSamplesSplit: customParams.minSamplesSplit || 5,
+        testRatio: customParams.testRatio || 0.25,
+        seed: customParams.seed || 42,
+      };
+      const { train, test } = stratifiedTrainTestSplit(appState.dataset, params.testRatio, params.seed);
+      const importances = {};
+      const tree = buildCartTree(train, params, 0, importances);
+      const yTrue = test.map((r) => r.label);
+      const yPred = test.map((r) => predictSampleWithTree(tree, r).prediction);
+      const metrics = evaluatePredictions(yTrue, yPred);
+
+      appState.model = {
+        id: `CART-${params.criterion.toUpperCase()}-D${params.maxDepth}`,
+        ...params,
+        tree,
+        importances,
+      };
+      appState.evalMetrics = metrics;
+      appState.multiSeedEval = runMultiSeedEvaluation(appState.dataset, params);
+      appState.splitCounts = {
+        train: train.length,
+        test: test.length,
+        trainLulus: train.filter((r) => r.label === 1).length,
+        trainTidak: train.filter((r) => r.label === 0).length,
+        testLulus: test.filter((r) => r.label === 1).length,
+        testTidak: test.filter((r) => r.label === 0).length,
+      };
+      saveStateToStorage();
+      if (!silent) {
+        refreshAllViews();
+      }
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (!sb || !bd) return;
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function navigateTo(pageKey) {
+      document.querySelectorAll('main > section').forEach((sec) => sec.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageKey}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.nav === pageKey);
+      });
+
+      const [title, sub] = PAGE_META[pageKey] || ['RERIGIPREDICT', ''];
+      document.getElementById('headerTitle').textContent = title;
+      document.getElementById('headerSubtitle').textContent = sub;
+      toggleSidebar(false);
+
+      if (pageKey === 'dashboard') renderDashboard();
+      if (pageKey === 'evaluasi') renderEvaluasiPage();
+    }
+
+    function updateSidebarMeta() {
+      const metaEl = document.getElementById('sidebarModelMeta');
+      const accBadge = document.getElementById('headerAccuracyBadge');
+      if (appState.model && appState.evalMetrics) {
+        metaEl.textContent = `${appState.model.id} • n=${appState.dataset.length}`;
+        accBadge.textContent = `Akurasi: ${(appState.evalMetrics.accuracy * 100).toFixed(1)}%`;
+      } else {
+        metaEl.textContent = 'Menunggu Dataset CSV';
+        accBadge.textContent = 'Akurasi: -';
+      }
+    }
+
+    function renderDashboard() {
+      const totalMhs = appState.mahasiswa.length;
+      const lulusMhs = appState.mahasiswa.filter((m) => m.status === 'Lulus').length;
+      const tidakMhs = appState.mahasiswa.filter((m) => m.status === 'Tidak Lulus').length;
+      const accText = appState.evalMetrics ? `${(appState.evalMetrics.accuracy * 100).toFixed(1)}%` : '-';
+
+      const kpiCards = document.getElementById('kpiCards');
+      if (kpiCards) {
+        const cards = [
+          { label: 'Total Mahasiswa', value: totalMhs, sub: 'Tersimpan di aplikasi', color: 'text-slate-900' },
+          { label: 'Prediksi Lulus', value: lulusMhs, sub: totalMhs ? `${((lulusMhs / totalMhs) * 100).toFixed(1)}% dari terdaftar` : 'Belum ada data', color: 'text-emerald-600' },
+          { label: 'Prediksi Tidak Lulus', value: tidakMhs, sub: 'Perlu pendampingan akademik', color: 'text-rose-600' },
+          { label: 'Akurasi Model CART', value: accText, sub: appState.dataset.length ? `${appState.dataset.length} sampel dataset` : 'Upload CSV di menu Dataset', color: 'text-brand-700' },
+        ];
+        kpiCards.innerHTML = cards.map((c) => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">${c.label}</div>
+            <div class="text-2xl font-extrabold ${c.color} mt-1">${c.value}</div>
+            <div class="text-xs text-slate-400 mt-1">${c.sub}</div>
+          </div>
+        `).join('');
+      }
+
+      renderUnifiedDashboardChart();
+
+      const recentList = document.getElementById('recentPredictionsList');
+      if (recentList) {
+        const recent = appState.riwayat.slice(0, 6);
+        if (!recent.length) {
+          recentList.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Belum ada riwayat prediksi.</div>`;
+        } else {
+          recentList.innerHTML = recent.map((r) => `
+            <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(r.nama)}</div>
+                <div class="text-[11px] text-slate-500">IPK ${Number(r.ipk).toFixed(2)} • SKS ${r.sks}</div>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${r.hasil === 'Lulus' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${r.hasil}
+              </span>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function renderUnifiedDashboardChart() {
+      const canvas = document.getElementById('chartUnifiedDashboard');
+      const modeEl = document.getElementById('dashboardChartMode');
+      if (!canvas || !modeEl || typeof Chart === 'undefined') return;
+      const mode = modeEl.value;
+      const titleEl = document.getElementById('unifiedChartTitle');
+      const subEl = document.getElementById('unifiedChartSubtitle');
+
+      if (unifiedChartInstance) {
+        unifiedChartInstance.destroy();
+      }
+
+      const sourceRows = appState.mahasiswa.length
+        ? appState.mahasiswa.map((m) => ({
+            ipk: Number(m.ipk),
+            prodi: m.prodi || 'Umum',
+            status: m.status || 'Belum Diprediksi',
+          }))
+        : appState.dataset.map((d) => ({
+            ipk: Number(d.ipk),
+            prodi: 'Dataset CSV',
+            status: d.label === 1 ? 'Lulus' : 'Tidak Lulus',
+          }));
+
+      let chartType = 'bar';
+      let labels = [];
+      let datasets = [];
+
+      if (mode === 'status') {
+        titleEl.textContent = 'Perbandingan Lulus & Tidak Lulus';
+        subEl.textContent = appState.mahasiswa.length ? 'Berdasarkan data mahasiswa terdaftar' : 'Berdasarkan dataset aktif';
+        const lulus = sourceRows.filter((r) => r.status === 'Lulus').length;
+        const tidak = sourceRows.filter((r) => r.status === 'Tidak Lulus').length;
+        const belum = sourceRows.filter((r) => r.status === 'Belum Diprediksi').length;
+        labels = belum > 0 ? ['Lulus', 'Tidak Lulus', 'Belum Diprediksi'] : ['Lulus', 'Tidak Lulus'];
+        datasets = [{
+          label: 'Jumlah Mahasiswa',
+          data: belum > 0 ? [lulus, tidak, belum] : [lulus, tidak],
+          backgroundColor: ['#10b981', '#f43f5e', '#94a3b8'],
+          borderRadius: 8,
+        }];
+      } else if (mode === 'ipk') {
+        titleEl.textContent = 'Distribusi IPK Mahasiswa';
+        subEl.textContent = 'Sebaran rentang Indeks Prestasi Kumulatif';
+        const bins = ['< 2.00', '2.00–2.49', '2.50–2.99', '3.00–3.49', '3.50–4.00'];
+        const counts = [0, 0, 0, 0, 0];
+        sourceRows.forEach((r) => {
+          if (r.ipk < 2.0) counts[0]++;
+          else if (r.ipk < 2.5) counts[1]++;
+          else if (r.ipk < 3.0) counts[2]++;
+          else if (r.ipk < 3.5) counts[3]++;
+          else counts[4]++;
+        });
+        labels = bins;
+        datasets = [{
+          label: 'Jumlah Mahasiswa',
+          data: counts,
+          backgroundColor: '#2563eb',
+          borderRadius: 8,
+        }];
+      } else {
+        titleEl.textContent = 'Statistik per Program Studi';
+        subEl.textContent = 'Perbandingan status kelulusan berdasarkan program studi';
+        const mapProdi = {};
+        sourceRows.forEach((r) => {
+          if (!mapProdi[r.prodi]) mapProdi[r.prodi] = { lulus: 0, tidak: 0 };
+          if (r.status === 'Lulus') mapProdi[r.prodi].lulus++;
+          else if (r.status === 'Tidak Lulus') mapProdi[r.prodi].tidak++;
+        });
+        labels = Object.keys(mapProdi);
+        datasets = [
+          { label: 'Lulus', data: labels.map((k) => mapProdi[k].lulus), backgroundColor: '#10b981', borderRadius: 6 },
+          { label: 'Tidak Lulus', data: labels.map((k) => mapProdi[k].tidak), backgroundColor: '#f43f5e', borderRadius: 6 },
+        ];
+      }
+
+      unifiedChartInstance = new Chart(canvas, {
+        type: chartType,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: mode === 'prodi' } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+    }
+
+    function renderMahasiswaFilters() {
+      const prodiSel = document.getElementById('filterMhsProdi');
+      const semSel = document.getElementById('filterMhsSemester');
+      if (!prodiSel || !semSel) return;
+      const curProdi = prodiSel.value;
+      const curSem = semSel.value;
+
+      const prodis = Array.from(new Set(appState.mahasiswa.map((m) => m.prodi).filter(Boolean))).sort();
+      const sems = Array.from(new Set(appState.mahasiswa.map((m) => m.semester).filter(Boolean))).sort((a, b) => a - b);
+
+      prodiSel.innerHTML = `<option value="">Semua Program Studi</option>` + prodis.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      semSel.innerHTML = `<option value="">Semua Semester</option>` + sems.map((s) => `<option value="${s}">Semester ${s}</option>`).join('');
+      prodiSel.value = curProdi;
+      semSel.value = curSem;
+    }
+
+    function renderMahasiswaTable() {
+      const tbody = document.getElementById('mahasiswaTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('filterMhsQuery')?.value || '').toLowerCase();
+      const prodi = document.getElementById('filterMhsProdi')?.value || '';
+      const sem = document.getElementById('filterMhsSemester')?.value || '';
+
+      const filtered = appState.mahasiswa.filter((m) => {
+        const matchQ = !q || m.nim.toLowerCase().includes(q) || m.nama.toLowerCase().includes(q);
+        const matchP = !prodi || m.prodi === prodi;
+        const matchS = !sem || String(m.semester) === sem;
+        return matchQ && matchP && matchS;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada data mahasiswa. Klik "+ Tambah Mahasiswa" atau unggah CSV dengan kolom identitas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((m) => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="px-4 py-3 font-mono text-xs">${escapeHtml(m.nim)}</td>
+          <td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(m.nama)}</td>
+          <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(m.prodi)}</td>
+          <td class="px-4 py-3 text-center">${m.semester}</td>
+          <td class="px-4 py-3 text-center font-semibold">${Number(m.ipk).toFixed(2)}</td>
+          <td class="px-4 py-3 text-center">${m.sks}</td>
+          <td class="px-4 py-3 text-center">${Number(m.nilai).toFixed(1)}</td>
+          <td class="px-4 py-3 text-center">${Number(m.hadir).toFixed(0)}%</td>
+          <td class="px-4 py-3 text-center">${m.ulang}</td>
+          <td class="px-4 py-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+              m.status === 'Lulus'
+                ? 'bg-emerald-100 text-emerald-700'
+                : m.status === 'Tidak Lulus'
+                ? 'bg-rose-100 text-rose-700'
+                : 'bg-slate-100 text-slate-600'
+            }">${m.status || 'Belum Diprediksi'}</span>
+          </td>
+          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+            <button onclick="openMahasiswaModal('${m.id}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-medium">Edit</button>
+            <button onclick="deleteMahasiswa('${m.id}')" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openMahasiswaModal(editId = null) {
+      const modal = document.getElementById('mahasiswaModal');
+      const form = document.getElementById('mahasiswaForm');
+      form.reset();
+      document.getElementById('mhsEditId').value = editId || '';
+      document.getElementById('mahasiswaModalTitle').textContent = editId ? 'Edit Data Mahasiswa' : 'Tambah Mahasiswa';
+
+      if (editId) {
+        const m = appState.mahasiswa.find((item) => item.id === editId);
+        if (m) {
+          document.getElementById('mhsNim').value = m.nim;
+          document.getElementById('mhsNama').value = m.nama;
+          document.getElementById('mhsProdi').value = m.prodi;
+          document.getElementById('mhsSemester').value = m.semester;
+          document.getElementById('mhsIpk').value = m.ipk;
+          document.getElementById('mhsSks').value = m.sks;
+          document.getElementById('mhsNilai').value = m.nilai;
+          document.getElementById('mhsHadir').value = m.hadir;
+          document.getElementById('mhsUlang').value = m.ulang;
+        }
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMahasiswaModal() {
+      const modal = document.getElementById('mahasiswaModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveMahasiswa(e) {
+      e.preventDefault();
+      const editId = document.getElementById('mhsEditId').value;
+      const item = {
+        id: editId || 'mhs_' + Date.now(),
+        nim: document.getElementById('mhsNim').value.trim(),
+        nama: document.getElementById('mhsNama').value.trim(),
+        prodi: document.getElementById('mhsProdi').value.trim(),
+        semester: Number(document.getElementById('mhsSemester').value),
+        ipk: Number(document.getElementById('mhsIpk').value),
+        sks: Number(document.getElementById('mhsSks').value),
+        nilai: Number(document.getElementById('mhsNilai').value),
+        hadir: Number(document.getElementById('mhsHadir').value),
+        ulang: Number(document.getElementById('mhsUlang').value),
+        status: null,
+        probLulus: null,
+      };
+
+      if (appState.model) {
+        const res = predictSampleWithTree(appState.model.tree, item);
+        item.status = res.prediction === 1 ? 'Lulus' : 'Tidak Lulus';
+        item.probLulus = res.probLulus;
+        appState.riwayat.unshift({
+          id: 'pred_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          timestamp: new Date().toISOString(),
+          nim: item.nim,
+          nama: item.nama,
+          ipk: item.ipk,
+          sks: item.sks,
+          nilai: item.nilai,
+          hadir: item.hadir,
+          ulang: item.ulang,
+          hasil: item.status,
+          probLulus: res.probLulus,
+          path: res.path,
+        });
+      }
+
+      if (editId) {
+        const idx = appState.mahasiswa.findIndex((m) => m.id === editId);
+        if (idx >= 0) appState.mahasiswa[idx] = item;
+      } else {
+        appState.mahasiswa.unshift(item);
+      }
+
+      saveStateToStorage();
+      closeMahasiswaModal();
+      refreshAllViews();
+      showToast(
+        appState.model
+          ? `Data mahasiswa disimpan & prediksi (${item.status}) masuk ke Riwayat Prediksi.`
+          : 'Data mahasiswa berhasil disimpan.',
+        'success'
+      );
+    }
+
+    function deleteMahasiswa(id) {
+      appState.mahasiswa = appState.mahasiswa.filter((m) => m.id !== id);
+      saveStateToStorage();
+      refreshAllViews();
+      showToast('Data mahasiswa dihapus.', 'info');
+    }
+
+    function predictAllMahasiswa() {
+      if (!appState.model) {
+        showToast('Upload dataset CSV terlebih dahulu agar model CART siap.', 'error');
+        return;
+      }
+      if (!appState.mahasiswa.length) {
+        showToast('Tidak ada data mahasiswa untuk diprediksi.', 'error');
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      appState.mahasiswa.forEach((m, idx) => {
+        const res = predictSampleWithTree(appState.model.tree, m);
+        m.status = res.prediction === 1 ? 'Lulus' : 'Tidak Lulus';
+        m.probLulus = res.probLulus;
+        appState.riwayat.unshift({
+          id: 'pred_' + Date.now() + '_' + idx,
+          timestamp: nowIso,
+          nim: m.nim,
+          nama: m.nama,
+          ipk: m.ipk,
+          sks: m.sks,
+          nilai: m.nilai,
+          hadir: m.hadir,
+          ulang: m.ulang,
+          hasil: m.status,
+          probLulus: res.probLulus,
+          path: res.path,
+        });
+      });
+      saveStateToStorage();
+      refreshAllViews();
+      showToast(`Berhasil memprediksi ${appState.mahasiswa.length} mahasiswa & mencatat ke Riwayat Prediksi.`, 'success');
+    }
+
+    function populatePredictionStudentSelect() {
+      const sel = document.getElementById('predSelectStudent');
+      if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">-- Input Manual --</option>` +
+        appState.mahasiswa.map((m) => `<option value="${m.id}">${escapeHtml(m.nim)} - ${escapeHtml(m.nama)}</option>`).join('');
+      sel.value = cur;
+    }
+
+    function onSelectStudentForPrediction() {
+      const id = document.getElementById('predSelectStudent').value;
+      const m = appState.mahasiswa.find((item) => item.id === id);
+      if (!m) return;
+      document.getElementById('predNim').value = m.nim;
+      document.getElementById('predNama').value = m.nama;
+      document.getElementById('predIpk').value = m.ipk;
+      document.getElementById('predSks').value = m.sks;
+      document.getElementById('predNilai').value = m.nilai;
+      document.getElementById('predHadir').value = m.hadir;
+      document.getElementById('predUlang').value = m.ulang;
+    }
+
+    function handlePredictionSubmit(e) {
+      e.preventDefault();
+      if (!appState.model) {
+        showToast('Model belum tersedia. Unggah dataset CSV di menu Dataset terlebih dahulu.', 'error');
+        return;
+      }
+      const sample = {
+        nim: document.getElementById('predNim').value.trim() || '-',
+        nama: document.getElementById('predNama').value.trim(),
+        ipk: Number(document.getElementById('predIpk').value),
+        sks: Number(document.getElementById('predSks').value),
+        nilai: Number(document.getElementById('predNilai').value),
+        hadir: Number(document.getElementById('predHadir').value),
+        ulang: Number(document.getElementById('predUlang').value),
+      };
+      const result = predictSampleWithTree(appState.model.tree, sample);
+      const hasil = result.prediction === 1 ? 'Lulus' : 'Tidak Lulus';
+      const record = {
+        id: 'pred_' + Date.now(),
+        timestamp: new Date().toISOString(),
+        ...sample,
+        hasil,
+        probLulus: result.probLulus,
+        path: result.path,
+      };
+      appState.riwayat.unshift(record);
+      appState.latestPrediction = record;
+
+      const selectedId = document.getElementById('predSelectStudent').value;
+      if (selectedId) {
+        const idx = appState.mahasiswa.findIndex((m) => m.id === selectedId);
+        if (idx >= 0) {
+          appState.mahasiswa[idx].status = hasil;
+          appState.mahasiswa[idx].probLulus = result.probLulus;
+        }
+      }
+
+      saveStateToStorage();
+      renderPredictionResultPanel(record);
+      renderDashboard();
+      renderMahasiswaTable();
+      renderRiwayatTable();
+      showToast(`Prediksi selesai: ${hasil}`, 'success');
+    }
+
+    function renderPredictionResultPanel(rec) {
+      const panel = document.getElementById('predictionResultPanel');
+      if (!panel) return;
+      const isLulus = rec.hasil === 'Lulus';
+      const pctLulus = (rec.probLulus * 100).toFixed(1);
+      const pctTidak = ((1 - rec.probLulus) * 100).toFixed(1);
+
+      panel.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <div class="text-xs font-semibold text-slate-400 uppercase">Hasil Klasifikasi Decision Tree</div>
+              <h3 class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtml(rec.nama)} <span class="font-mono text-xs text-slate-500">(${escapeHtml(rec.nim)})</span></h3>
+            </div>
+            <span class="px-3.5 py-1.5 rounded-full text-sm font-bold ${isLulus ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+              ${rec.hasil}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-xs text-emerald-700 font-medium">Probabilitas Lulus</div>
+              <div class="text-2xl font-extrabold text-emerald-800 mt-0.5">${pctLulus}%</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="text-xs text-rose-700 font-medium">Probabilitas Tidak Lulus</div>
+              <div class="text-2xl font-extrabold text-rose-800 mt-0.5">${pctTidak}%</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Decision Path (Jalur Keputusan Aktual)</div>
+            <div class="space-y-1.5">
+              ${rec.path.map((step, i) => `
+                <div class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono flex items-center justify-between">
+                  <span><strong>Langkah ${i + 1}:</strong> ${step.feature} ${step.operator} ${step.threshold}</span>
+                  <span class="text-brand-700 font-semibold">Aktual: ${step.actual}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function parseCsvLine(line, sep) {
+      const res = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === sep && !inQuotes) {
+          res.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur.trim());
+      return res;
+    }
+
+    function mapRawCsvRowToSchema(rawObj) {
+      const norm = {};
+      Object.keys(rawObj).forEach((k) => {
+        norm[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = rawObj[k];
+      });
+
+      const targetRaw = String(norm.statuskelulusan ?? norm.target ?? norm.status ?? '').trim().toLowerCase();
+      let label = null;
+      if (['lulus', 'graduate', '1', 'pass', 'ya', 'yes'].includes(targetRaw)) label = 1;
+      else if (['tidaklulus', 'dropout', '0', 'fail', 'tidak', 'no'].includes(targetRaw)) label = 0;
+      else return null;
+
+      let ipk = Number(norm.ipk);
+      let sks = Number(norm.totalsks ?? norm.sks);
+      let nilai = Number(norm.nilairatarata ?? norm.nilai);
+      let hadir = Number(norm.kehadiran);
+      let ulang = Number(norm.matakuliahmengulang ?? norm.mengulang);
+
+      if (Number.isNaN(ipk) && norm.curricularunits1stsemgrade !== undefined) {
+        const g1 = Number(norm.curricularunits1stsemgrade) || 0;
+        const g2 = Number(norm.curricularunits2ndsemgrade) || 0;
+        const avgGrade20 = (g1 + g2) / 2;
+        ipk = Number(((avgGrade20 / 20) * 4).toFixed(2));
+        nilai = Number(((avgGrade20 / 20) * 100).toFixed(1));
+        const app1 = Number(norm.curricularunits1stsemapproved) || 0;
+        const app2 = Number(norm.curricularunits2ndsemapproved) || 0;
+        sks = Math.min(160, (app1 + app2) * 12);
+        const enr1 = Number(norm.curricularunits1stsemenrolled) || 0;
+        const enr2 = Number(norm.curricularunits2ndsemenrolled) || 0;
+        const eval1 = Number(norm.curricularunits1stsemevaluations) || 0;
+        const eval2 = Number(norm.curricularunits2ndsemevaluations) || 0;
+        ulang = Math.max(0, (enr1 + enr2) - (app1 + app2));
+        const debtor = Number(norm.debtor) || 0;
+        const tuitionOk = Number(norm.tuitionfeesuptodate ?? 1);
+        const ratio = enr1 + enr2 > 0 ? Math.min(1, (eval1 + eval2) / (enr1 + enr2)) : 0.85;
+        hadir = Number(Math.max(40, Math.min(100, ratio * 92 + (tuitionOk ? 6 : -8) - (debtor ? 6 : 0))).toFixed(1));
+      }
+
+      if ([ipk, sks, nilai, hadir, ulang].some((v) => Number.isNaN(v))) return null;
+      if (ipk < 0 || ipk > 4 || sks < 0 || nilai < 0 || nilai > 100 || hadir < 0 || hadir > 100 || ulang < 0) return null;
+
+      return {
+        ipk: Number(ipk.toFixed(2)),
+        sks: Math.round(sks),
+        nilai: Number(nilai.toFixed(1)),
+        hadir: Number(hadir.toFixed(1)),
+        ulang: Math.round(ulang),
+        label,
+        nim: norm.nim ? String(rawObj[Object.keys(rawObj).find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'nim')]) : null,
+        nama: norm.nama ? String(rawObj[Object.keys(rawObj).find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'nama')]) : null,
+        prodi: norm.programstudi ? String(rawObj[Object.keys(rawObj).find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'programstudi')]) : null,
+        semester: norm.semester ? Number(norm.semester) : null,
+      };
+    }
+
+    function handleCsvUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        const text = String(evt.target?.result || '').replace(/^\uFEFF/, '');
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length < 2) {
+          showToast('File CSV kosong atau tidak memiliki baris data.', 'error');
+          return;
+        }
+        const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : ',';
+        const headers = parseCsvLine(lines[0], sep);
+
+        const validRows = [];
+        const seenKeys = new Set();
+        let invalidRows = 0;
+        let duplicateRows = 0;
+        const importedMhs = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCsvLine(lines[i], sep);
+          const rawObj = {};
+          headers.forEach((h, idx) => { rawObj[h] = cols[idx]; });
+          const mapped = mapRawCsvRowToSchema(rawObj);
+          if (!mapped) {
+            invalidRows++;
+            continue;
+          }
+          const sig = `${mapped.ipk}|${mapped.sks}|${mapped.nilai}|${mapped.hadir}|${mapped.ulang}|${mapped.label}`;
+          if (seenKeys.has(sig)) {
+            duplicateRows++;
+            continue;
+          }
+          seenKeys.add(sig);
+          validRows.push(mapped);
+
+          if (mapped.nim && mapped.nama) {
+            importedMhs.push({
+              id: 'mhs_csv_' + i,
+              nim: mapped.nim,
+              nama: mapped.nama,
+              prodi: mapped.prodi || 'Informatika',
+              semester: mapped.semester || 6,
+              ipk: mapped.ipk,
+              sks: mapped.sks,
+              nilai: mapped.nilai,
+              hadir: mapped.hadir,
+              ulang: mapped.ulang,
+              status: mapped.label === 1 ? 'Lulus' : 'Tidak Lulus',
+              probLulus: mapped.label === 1 ? 0.9 : 0.1,
+            });
+          }
+        }
+
+        if (validRows.length < 10) {
+          showToast('Data valid terlalu sedikit untuk melatih model.', 'error');
+          return;
+        }
+
+        appState.dataset = validRows;
+        appState.datasetMeta = {
+          fileName: file.name,
+          rawRows: lines.length - 1,
+          invalidRows,
+          duplicateRows,
+        };
+        if (importedMhs.length > 0) {
+          appState.mahasiswa = importedMhs;
+        }
+        trainDecisionTreeModel({ criterion: 'gini', maxDepth: 4, minSamplesSplit: 5, testRatio: 0.25, seed: 42 }, false);
+        showToast(`Dataset "${file.name}" berhasil dimuat (${validRows.length} sampel valid).`, 'success');
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function clearDatasetStorage() {
+      appState.dataset = [];
+      appState.datasetMeta = { fileName: 'Belum ada dataset', rawRows: 0, invalidRows: 0, duplicateRows: 0 };
+      appState.model = null;
+      appState.evalMetrics = null;
+      appState.multiSeedEval = null;
+      saveStateToStorage();
+      refreshAllViews();
+      showToast('Dataset berhasil dihapus.', 'info');
+    }
+
+    function renderDatasetPage() {
+      const auditCards = document.getElementById('datasetAuditCards');
+      const totalValid = appState.dataset.length;
+      const lulusCount = appState.dataset.filter((d) => d.label === 1).length;
+      const tidakCount = totalValid - lulusCount;
+
+      if (auditCards) {
+        const items = [
+          { label: 'Total Baris Mentah', val: appState.datasetMeta.rawRows || 0 },
+          { label: 'Baris Valid', val: totalValid },
+          { label: 'Baris Invalid / Disaring', val: appState.datasetMeta.invalidRows || 0 },
+          { label: 'Duplikat Dihapus', val: appState.datasetMeta.duplicateRows || 0 },
+          { label: 'Kelas Lulus', val: lulusCount },
+          { label: 'Kelas Tidak Lulus', val: tidakCount },
+        ];
+        auditCards.innerHTML = items.map((it) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[11px] text-slate-500">${it.label}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${it.val}</div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('datasetPreviewTitle').textContent = `Pratinjau Dataset Aktif (${totalValid} Baris)`;
+      document.getElementById('datasetNameBadge').textContent = appState.datasetMeta.fileName;
+
+      const tbody = document.getElementById('datasetPreviewBody');
+      if (!tbody) return;
+      if (!totalValid) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada dataset. Klik "Upload CSV" untuk memuat data.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = appState.dataset.slice(0, 150).map((d, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 text-slate-400">${idx + 1}</td>
+          <td class="px-3 py-2 font-semibold">${d.ipk.toFixed(2)}</td>
+          <td class="px-3 py-2">${d.sks}</td>
+          <td class="px-3 py-2">${d.nilai.toFixed(1)}</td>
+          <td class="px-3 py-2">${d.hadir.toFixed(1)}%</td>
+          <td class="px-3 py-2">${d.ulang}</td>
+          <td class="px-3 py-2">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${d.label === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+              ${d.label === 1 ? 'Lulus' : 'Tidak Lulus'}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderEvaluasiPage() {
+      const cardsEl = document.getElementById('evalMetricCards');
+      const baseBody = document.getElementById('baselineComparisonBody');
+      const cmBox = document.getElementById('confusionMatrixContainer');
+      const perClassBox = document.getElementById('perClassMetricsBox');
+      const oracleBox = document.getElementById('manualVerificationTable');
+
+      if (!appState.model || !appState.evalMetrics) {
+        if (cardsEl) cardsEl.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Unggah dataset CSV terlebih dahulu di menu <strong>Dataset</strong> untuk melihat hasil evaluasi model.</div>`;
+        if (baseBody) baseBody.innerHTML = '';
+        if (cmBox) cmBox.innerHTML = '';
+        if (perClassBox) perClassBox.innerHTML = '';
+        if (oracleBox) oracleBox.innerHTML = '';
+        return;
+      }
+
+      const m = appState.evalMetrics;
+      const ms = appState.multiSeedEval;
+
+      cardsEl.innerHTML = [
+        { label: 'Accuracy (Seed 42)', val: `${(m.accuracy * 100).toFixed(2)}%` },
+        { label: 'Precision (Kelas Lulus)', val: `${(m.precision * 100).toFixed(2)}%` },
+        { label: 'Recall (Kelas Lulus)', val: `${(m.recall * 100).toFixed(2)}%` },
+        { label: 'F1-Score (Kelas Lulus)', val: `${(m.f1 * 100).toFixed(2)}%` },
+      ].map((c) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase">${c.label}</div>
+          <div class="text-2xl font-extrabold text-brand-700 mt-1">${c.val}</div>
+        </div>
+      `).join('');
+
+      if (ms && baseBody) {
+        const fmt = (obj) => `${(obj.mean * 100).toFixed(2)}% ± ${(obj.sd * 100).toFixed(2)}%`;
+        baseBody.innerHTML = `
+          <tr>
+            <td class="px-4 py-3 font-medium text-slate-600">Baseline (Majority Class)</td>
+            <td class="px-4 py-3 font-mono text-xs">${fmt(ms.baseline.accuracy)}</td>
+            <td class="px-4 py-3 font-mono text-xs">${fmt(ms.baseline.precision)}</td>
+            <td class="px-4 py-3 font-mono text-xs">${fmt(ms.baseline.recall)}</td>
+            <td class="px-4 py-3 font-mono text-xs">${fmt(ms.baseline.f1)}</td>
+          </tr>
+          <tr class="bg-blue-50/40 font-semibold text-brand-900">
+            <td class="px-4 py-3">Decision Tree (${escapeHtml(appState.model.id)})</td>
+            <td class="px-4 py-3 font-mono text-xs text-emerald-700">${fmt(ms.cart.accuracy)}</td>
+            <td class="px-4 py-3 font-mono text-xs text-emerald-700">${fmt(ms.cart.precision)}</td>
+            <td class="px-4 py-3 font-mono text-xs text-emerald-700">${fmt(ms.cart.recall)}</td>
+            <td class="px-4 py-3 font-mono text-xs text-emerald-700">${fmt(ms.cart.f1)}</td>
+          </tr>
+        `;
+      }
+
+      cmBox.innerHTML = `
+        <table class="w-full text-xs border border-slate-200 rounded-xl overflow-hidden text-center">
+          <thead class="bg-slate-50 text-slate-600">
+            <tr>
+              <th class="p-2.5 border-b border-r border-slate-200">Aktual \\ Prediksi</th>
+              <th class="p-2.5 border-b border-r border-slate-200">Tidak Lulus</th>
+              <th class="p-2.5 border-b border-slate-200">Lulus</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="p-2.5 font-semibold bg-slate-50 border-b border-r border-slate-200">Tidak Lulus</td>
+              <td class="p-3 font-bold text-blue-700 bg-blue-50/50 border-b border-r border-slate-200">${m.tn} (TN)</td>
+              <td class="p-3 font-bold text-rose-700 bg-rose-50/50 border-b border-slate-200">${m.fp} (FP)</td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-semibold bg-slate-50 border-r border-slate-200">Lulus</td>
+              <td class="p-3 font-bold text-amber-700 bg-amber-50/50 border-r border-slate-200">${m.fn} (FN)</td>
+              <td class="p-3 font-bold text-emerald-700 bg-emerald-50/50">${m.tp} (TP)</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+
+      const sc = appState.splitCounts;
+      perClassBox.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+          <div><strong>Kelas Lulus:</strong> Precision ${(m.precision * 100).toFixed(1)}% • Recall ${(m.recall * 100).toFixed(1)}% • F1 ${(m.f1 * 100).toFixed(1)}%</div>
+          <div><strong>Kelas Tidak Lulus:</strong> Precision ${(m.precision0 * 100).toFixed(1)}% • Recall ${(m.recall0 * 100).toFixed(1)}% • F1 ${(m.f10 * 100).toFixed(1)}%</div>
+          <div class="text-slate-500 pt-1">Split: Train ${sc.train} (Lulus ${sc.trainLulus}, Tidak ${sc.trainTidak}) | Test ${sc.test} (Lulus ${sc.testLulus}, Tidak ${sc.testTidak})</div>
+        </div>
+      `;
+
+      oracleBox.innerHTML = `
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-slate-200 text-slate-500">
+            <tr>
+              <th class="py-2">Kasus Uji</th>
+              <th class="py-2">Input (IPK/SKS/Nilai/Hadir/Ulang)</th>
+              <th class="py-2">Program</th>
+              <th class="py-2 text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${ORACLE_TEST_CASES.map((tc) => {
+              const pred = predictSampleWithTree(appState.model.tree, tc).prediction;
+              const match = pred === tc.expected;
+              return `
+                <tr>
+                  <td class="py-2 font-medium text-slate-800">${tc.name}</td>
+                  <td class="py-2 font-mono text-[11px] text-slate-500">${tc.ipk.toFixed(2)} / ${tc.sks} / ${tc.nilai} / ${tc.hadir}% / ${tc.ulang}</td>
+                  <td class="py-2 font-semibold">${pred === 1 ? 'Lulus' : 'Tidak Lulus'}</td>
+                  <td class="py-2 text-right">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${match ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                      ${match ? 'Sesuai' : 'Selisih'}
+                    </span>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderRiwayatTable() {
+      const tbody = document.getElementById('riwayatTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('filterRiwayatQuery')?.value || '').toLowerCase();
+      const hasil = document.getElementById('filterRiwayatHasil')?.value || '';
+      const dateStr = document.getElementById('filterRiwayatDate')?.value || '';
+      const sort = document.getElementById('filterRiwayatSort')?.value || 'desc';
+
+      let rows = appState.riwayat.filter((r) => {
+        const matchQ = !q || r.nim.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q);
+        const matchH = !hasil || r.hasil === hasil;
+        const matchD = !dateStr || r.timestamp.startsWith(dateStr);
+        return matchQ && matchH && matchD;
+      });
+
+      rows = rows.slice().sort((a, b) => sort === 'asc' ? a.timestamp.localeCompare(b.timestamp) : b.timestamp.localeCompare(a.timestamp));
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada riwayat prediksi.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 text-xs text-slate-500">${new Date(r.timestamp).toLocaleString('id-ID')}</td>
+          <td class="px-4 py-3 font-mono text-xs">${escapeHtml(r.nim)}</td>
+          <td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(r.nama)}</td>
+          <td class="px-4 py-3 text-center">${Number(r.ipk).toFixed(2)}</td>
+          <td class="px-4 py-3 text-center">${r.sks}</td>
+          <td class="px-4 py-3 text-center">${Number(r.hadir).toFixed(0)}%</td>
+          <td class="px-4 py-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.hasil === 'Lulus' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+              ${r.hasil}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-center font-semibold">${(r.probLulus * 100).toFixed(1)}%</td>
+          <td class="px-4 py-3 text-right">
+            <button onclick="openSinglePredictionReport('${r.id}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-medium">Detail</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openSinglePredictionReport(id) {
+      const rec = appState.riwayat.find((r) => r.id === id);
+      if (!rec) return;
+      document.getElementById('reportTitle').textContent = `Laporan Prediksi – ${rec.nama}`;
+      document.getElementById('reportBody').innerHTML = `
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div><strong>NIM:</strong> ${escapeHtml(rec.nim)}</div>
+          <div><strong>Nama:</strong> ${escapeHtml(rec.nama)}</div>
+          <div><strong>IPK:</strong> ${Number(rec.ipk).toFixed(2)}</div>
+          <div><strong>Total SKS:</strong> ${rec.sks}</div>
+          <div><strong>Nilai Rata-Rata:</strong> ${Number(rec.nilai).toFixed(1)}</div>
+          <div><strong>Kehadiran:</strong> ${Number(rec.hadir).toFixed(1)}%</div>
+          <div><strong>MK Mengulang:</strong> ${rec.ulang}</div>
+          <div><strong>Hasil Prediksi:</strong> <span class="font-bold">${rec.hasil} (${(rec.probLulus * 100).toFixed(1)}%)</span></div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+          <div class="font-bold text-slate-700 mb-1">Jalur Keputusan (Decision Path):</div>
+          ${(rec.path || []).map((s, idx) => `<div>${idx + 1}. ${s.feature} ${s.operator} ${s.threshold} (Nilai: ${s.actual})</div>`).join('')}
+        </div>
+      `;
+      const modal = document.getElementById('printReportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReportModal() {
+      const modal = document.getElementById('printReportModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openEvaluationReportPrint() {
+      if (!appState.model || !appState.evalMetrics) {
+        showToast('Unggah dataset CSV terlebih dahulu di menu Dataset agar laporan evaluasi tersedia.', 'error');
+        return;
+      }
+      const m = appState.evalMetrics;
+      const ms = appState.multiSeedEval;
+      const sc = appState.splitCounts;
+
+      document.getElementById('reportTitle').textContent = `Laporan Evaluasi Model – ${appState.model.id}`;
+      document.getElementById('reportBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-[11px] text-slate-500">Accuracy</div>
+            <div class="text-lg font-extrabold text-slate-900">${(m.accuracy * 100).toFixed(2)}%</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-[11px] text-slate-500">Precision</div>
+            <div class="text-lg font-extrabold text-slate-900">${(m.precision * 100).toFixed(2)}%</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-[11px] text-slate-500">Recall</div>
+            <div class="text-lg font-extrabold text-slate-900">${(m.recall * 100).toFixed(2)}%</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-[11px] text-slate-500">F1-Score</div>
+            <div class="text-lg font-extrabold text-slate-900">${(m.f1 * 100).toFixed(2)}%</div>
+          </div>
+        </div>
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1.5 font-mono">
+          <div>Dataset: <strong>${escapeHtml(appState.datasetMeta.fileName)}</strong> (${appState.dataset.length} baris valid)</div>
+          <div>Split: Train ${sc.train} (Lulus ${sc.trainLulus}, Tidak ${sc.trainTidak}) / Test ${sc.test} (Lulus ${sc.testLulus}, Tidak ${sc.testTidak})</div>
+          ${ms ? `<div>Baseline Accuracy (5 seeds): <strong>${(ms.baseline.accuracy.mean * 100).toFixed(2)}% ± ${(ms.baseline.accuracy.sd * 100).toFixed(2)}%</strong></div>` : ''}
+          ${ms ? `<div>CART Accuracy (5 seeds): <strong>${(ms.cart.accuracy.mean * 100).toFixed(2)}% ± ${(ms.cart.accuracy.sd * 100).toFixed(2)}%</strong></div>` : ''}
+          <div>Confusion Matrix [TN, FP; FN, TP]: <strong>[[${m.tn}, ${m.fp}], [${m.fn}, ${m.tp}]]</strong></div>
+        </div>
+      `;
+      const modal = document.getElementById('printReportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function executePrintReport() {
+      const title = document.getElementById('reportTitle')?.textContent || 'Laporan RERIGIPREDICT';
+      const bodyHtml = document.getElementById('reportBody')?.innerHTML || '';
+      const printWin = window.open('', '_blank', 'width=900,height=700');
+      if (!printWin) {
+        window.print();
+        return;
+      }
+      const doc = printWin.document;
+      doc.open();
+      doc.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8" />');
+      doc.write('<title>' + escapeHtml(title) + '</title>');
+      doc.write('<style>body{font-family:Inter,system-ui,-apple-system,sans-serif;padding:32px;color:#1e293b;background:#fff;}');
+      doc.write('.grid{display:grid;gap:12px;}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}');
+      doc.write('.sm\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}');
+      doc.write('.p-3,.p-4{padding:12px;}.rounded-xl{border-radius:12px;}.border{border:1px solid #cbd5e1;}.bg-slate-50{background:#f8fafc;}');
+      doc.write('.text-\\[11px\\]{font-size:11px;}.text-xs{font-size:12px;}.text-sm{font-size:14px;}.text-lg{font-size:18px;}');
+      doc.write('.font-extrabold,.font-bold{font-weight:700;}.font-mono{font-family:monospace;}.space-y-4>*+*{margin-top:14px;}.space-y-1\\.5>*+*{margin-top:6px;}');
+      doc.write('@page{size:A4;margin:16mm;}</style></head><body>');
+      doc.write('<div style="border-bottom:1px solid #cbd5e1;padding-bottom:12px;margin-bottom:20px;">');
+      doc.write('<div style="font-size:11px;font-weight:700;color:#1d4ed8;text-transform:uppercase;">RERIGIPREDICT – LAPORAN AKADEMIK</div>');
+      doc.write('<h1 style="font-size:20px;font-weight:700;margin:4px 0 0;">' + escapeHtml(title) + '</h1></div>');
+      doc.write('<div class="space-y-4 text-sm">' + bodyHtml + '</div></body></html>');
+      doc.close();
+      printWin.focus();
+      setTimeout(function () {
+        printWin.print();
+      }, 250);
+    }
+
+    function downloadCsvFile(filename, headers, rows) {
+      const csvLines = [headers.join(',')].concat(
+        rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      );
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportMahasiswaCSV() {
+      if (!appState.mahasiswa.length) {
+        showToast('Tidak ada data mahasiswa untuk diekspor.', 'error');
+        return;
+      }
+      downloadCsvFile(
+        'rerigipredict_mahasiswa.csv',
+        ['NIM', 'Nama', 'Program_Studi', 'Semester', 'IPK', 'Total_SKS', 'Nilai_Rata_Rata', 'Kehadiran', 'Mata_Kuliah_Mengulang', 'Status_Prediksi'],
+        appState.mahasiswa.map((m) => [m.nim, m.nama, m.prodi, m.semester, m.ipk, m.sks, m.nilai, m.hadir, m.ulang, m.status || 'Belum Diprediksi'])
+      );
+    }
+
+    function exportDatasetCSV() {
+      if (!appState.dataset.length) {
+        showToast('Belum ada dataset aktif untuk diekspor.', 'error');
+        return;
+      }
+      downloadCsvFile(
+        'rerigipredict_dataset.csv',
+        ['IPK', 'Total_SKS', 'Nilai_Rata_Rata', 'Kehadiran', 'Mata_Kuliah_Mengulang', 'Status_Kelulusan'],
+        appState.dataset.map((d) => [d.ipk, d.sks, d.nilai, d.hadir, d.ulang, d.label === 1 ? 'Lulus' : 'Tidak Lulus'])
+      );
+    }
+
+    function exportRiwayatCSV() {
+      if (!appState.riwayat.length) {
+        showToast('Belum ada riwayat prediksi untuk diekspor.', 'error');
+        return;
+      }
+      downloadCsvFile(
+        'rerigipredict_riwayat.csv',
+        ['Tanggal', 'NIM', 'Nama', 'IPK', 'Total_SKS', 'Nilai_Rata_Rata', 'Kehadiran', 'Mata_Kuliah_Mengulang', 'Hasil_Prediksi', 'Probabilitas_Lulus'],
+        appState.riwayat.map((r) => [r.timestamp, r.nim, r.nama, r.ipk, r.sks, r.nilai, r.hadir, r.ulang, r.hasil, (r.probLulus * 100).toFixed(2) + '%'])
+      );
+    }
+
+    function renderSettingsSummary() {
+      const box = document.getElementById('settingsModelSummary');
+      if (!box) return;
+      if (appState.model && appState.evalMetrics) {
+        box.innerHTML = `
+          <div class="text-xs font-semibold text-slate-500 uppercase">Status Model & Dataset</div>
+          <div class="font-bold text-slate-900">${escapeHtml(appState.model.id)} (Seed ${appState.model.seed})</div>
+          <div class="text-xs text-slate-600">Dataset: ${escapeHtml(appState.datasetMeta.fileName)} (${appState.dataset.length} sampel valid)</div>
+          <div class="text-xs text-slate-600">Akurasi Uji: ${(appState.evalMetrics.accuracy * 100).toFixed(2)}%</div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="text-xs font-semibold text-slate-500 uppercase">Status Model & Dataset</div>
+          <div class="font-bold text-slate-900">Belum ada model aktif</div>
+          <div class="text-xs text-slate-600">Silakan unggah dataset CSV pada menu Dataset.</div>
+        `;
+      }
+    }
+
+    function resetAllStorage() {
+      Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
+      appState = {
+        mahasiswa: [],
+        dataset: [],
+        datasetMeta: { fileName: 'Belum ada dataset', rawRows: 0, invalidRows: 0, duplicateRows: 0 },
+        model: null,
+        evalMetrics: null,
+        multiSeedEval: null,
+        splitCounts: { train: 0, test: 0 },
+        riwayat: [],
+        latestPrediction: null,
+      };
+      refreshAllViews();
+      showToast('Seluruh penyimpanan lokal berhasil dikosongkan.', 'info');
+    }
+
+    function refreshAllViews() {
+      updateSidebarMeta();
+      renderDashboard();
+      renderMahasiswaFilters();
+      renderMahasiswaTable();
+      populatePredictionStudentSelect();
+      renderDatasetPage();
+      renderEvaluasiPage();
+      renderRiwayatTable();
+      renderSettingsSummary();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
+      });
+      loadStateFromStorage();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
